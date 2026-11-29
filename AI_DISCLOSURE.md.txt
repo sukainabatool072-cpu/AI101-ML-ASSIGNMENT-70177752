@@ -1,0 +1,12 @@
+# AI Use Disclosure
+
+**Tool used:** Claude (Anthropic), through claude.ai
+**Tasks covered:** A1, B3 and C3
+
+**What I used it for:** explaining machine-learning concepts and library functions; writing, structuring and debugging the notebook code; suggesting hyperparameter ranges; and drafting and polishing the wording of the three reports, the written analysis in the notebooks and the README.
+
+**Parts that were generated or substantially assisted by AI:** the code cells of the A1, B3 and C3 notebooks.
+
+**How I verified it:** I ran every notebook myself, compared every number in the reports with my own notebook outputs, read the code, and reviewed the text so that I can explain it.
+
+All experiments and results were produced by running the notebooks myself, and I take full responsibility for this work.
