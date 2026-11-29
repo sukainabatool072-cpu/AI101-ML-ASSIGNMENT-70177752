@@ -1,0 +1,202 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ---- Packages ----
+\usepackage[a4paper,top=1.35cm,bottom=1.25cm,left=1.25cm,right=1.25cm,columnsep=0.55cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{hyperref}
+
+% ---- General formatting ----
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnseprule}{0pt}
+
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+
+\titleformat{\section}
+  {\bfseries\normalsize}
+  {\thesection.}{0.35em}{}
+\titleformat{\subsection}
+  {\bfseries\normalsize}
+  {\thesubsection}{0.35em}{}
+
+\titlespacing*{\section}{0pt}{4pt}{0pt}
+\titlespacing*{\subsection}{0pt}{3pt}{0pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=*,nosep}
+
+% ---- Editable information ----
+\newcommand{\TaskTitle}{Breast Cancer Diagnosis}
+\newcommand{\StudentName}{Sukaina Batool} 
+\newcommand{\RollNumber}{70177752 }
+\newcommand{\SectionName}{A}
+\newcommand{\RepoURL}{https://github.com/sukainabatool072-cpu/AI101-ML-ASSIGNMENT-70177752.git}
+\begin{document}
+
+% ---- Header ----
+\begin{center}
+{\large\bfseries THE UNIVERSITY OF LAHORE}\\
+{\small DEPARTMENT OF INTELLIGENT SYSTEMS}\\
+{\small AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[1pt]
+
+{\bfseries Task A1: \TaskTitle}\\[1pt]
+
+\StudentName \quad | \quad Roll No. \RollNumber \quad | \quad Section \SectionName
+
+\end{center}
+
+\vspace{-4pt}
+
+\noindent
+\textbf{Repository:} \href{\RepoURL}{GitHub Repository}\\
+\textbf{Instructor:} Dr. Muhammad Awais, AI Architect
+\section{Introduction}
+
+This project investigates the diagnosis of breast cancer using machine learning models trained in cell-nucleus measurements. The main objective is to accurately distinguish malignant from benign samples while prioritizing the recovery of the malignant-class. We trained three models, Logistic Regression, an SVM and Gradient Boosting, and compared them on a test set.
+
+
+
+\section{Problem Statement}
+
+
+The task is supervised binary classification of breast cancer samples using 30 real-valued cell-nucleus measurements. For an input vector $x \in \mathbb{R}^{30}$, the model predicts whether the sample is malignant or benign. Malignant is treated as the positive class, and recall, F1-score and ROC-AUC are emphasized because missing a malignant case is more costly than producing a false positive.
+
+\section{Dataset Used}
+
+The Breast Cancer Wisconsin (Diagnostic) dataset was used for this study. It contains measurements computed from digitized images of fine-needle aspirates of breast masses. The dataset contains 569 samples and 30 real-valued features describing characteristics of cell nuclei, such as radius, texture, perimeter, area and concavity. The target identifies each sample as malignant or benign. The dataset is available from the UCI Machine Learning Repository~\cite{dataset}.
+
+\section{Dataset Statistics}
+\begin{table}[H]
+\caption{Dataset statistics.}
+\label{tab:dataset}
+\centering
+\small
+\begin{tabular}{p{0.56\columnwidth}p{0.30\columnwidth}}
+\toprule
+Property & Value\\
+\midrule
+Samples (after cleaning) & 569\\
+Features (numeric / categorical / text) & 30/0/0\\
+Target: classes or range & 212 malignant, 357 benign\\
+Class distribution / target mean$\pm$sd & 37.3\% malignant, 62.7\% benign\\
+Missing values (\%) & 0\%\\
+Train / validation / test & 455/0/114\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/class_distribution.png}
+\caption{Class distribution of benign and malignant samples.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+The task is supervised binary classification. Logistic Regression was used as the baseline model, while an RBF-kernel Support Vector Machine and Gradient Boosting were used as additional models. Logistic Regression and SVM used standard scaling inside their pipelines, while the models were compared using F1-score with malignant treated as the positive class.
+
+\subsection{Data Split Approach}
+
+The data was divided into 80\% training and 20\% test sets using stratification and random seed 2365, giving 455 training samples and 114 test samples. Five-fold stratified cross-validation was used on the training set for model tuning. Scaling was performed inside the model pipelines so that preprocessing was fitted using the training data only.
+
+\subsection{Parameter Settings}
+
+\begin{table}[H]
+\caption{Hyperparameter settings.}
+\label{tab:hyper}
+\centering
+\small
+\begin{tabular}{p{0.25\columnwidth}p{0.43\columnwidth}p{0.22\columnwidth}}
+\toprule
+Model & Search space & Selected\\
+\midrule
+Logistic Regression & $C \in \{0.01,0.1,1,10\}$ & $C=1$\\
+SVM (RBF) & $C$, $\gamma$ grid & $C=20,\gamma=0.003$\\
+Gradient Boosting & $n$, learning rate, depth grid & Selected by CV\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[H]
+\caption{Test-set results. Best value in bold.}
+\label{tab:results}
+\centering
+\small
+\begin{tabular}{p{0.30\columnwidth}ccccc}
+\toprule
+Model & Accuracy & Precision & Recall & F1 & ROC-AUC \\
+\midrule
+Logistic Regression & 0.9737 & 1.0000 & 0.9286 & 0.9630 & 0.9960 \\
+SVM (RBF) & 0.9737 & 1.0000 & 0.9286 & 0.9630 & 0.9987 \\
+Gradient Boosting & 0.9474 & 0.9737 & 0.8810 & 0.9250 & 0.9914 \\
+Logistic Regression, threshold 0.5594 & 0.9649 & 1.0000 & 0.9048 & 0.9500 & 0.9960 \\
+Logistic Regression, 20 features & 0.9561 & 1.0000 & 0.8810 & 0.9367 & 0.9888 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/best_model_cm_roc.png}
+\caption{Key result figure.}
+\label{fig:results}
+\end{figure}
+\vspace{-12pt}
+
+\subsection{Analysis}
+
+Logistic Regression had the best cross-validation F1 (0.9642), so we chose it. On the test set it tied with the SVM (accuracy 0.9737, F1 0.9630). The SVM had a slightly higher ROC-AUC (0.9987 against 0.9960) and Gradient Boosting was the weakest (F1 0.9250). The differences are small because the test set has only 114 samples, 42 of them malignant. Accuracy alone is misleading for two reasons. First, 62.7 percent of the samples are benign, so a model that always says benign would already get 62.7 percent. Second, accuracy treats a missed cancer and a false alarm as equally bad. Logistic Regression had no false positives but it missed 3 of the 42 malignant cases (recall 0.9286).
+
+For threshold analysis, the highest threshold that still gave a recall of at least 0.95 on the training folds was 0.5594. This is above 0.5, so it moved the other way from what we first expected: on the test set the false negatives went from 3 to 4, recall fell from 0.9286 to 0.9048, and the false positives stayed at 0. Thus, the target recall of 0.95 was reached on the training folds but not on the test set. With only 42 malignant cases, one case changes recall by about 2.4 percentage points. In general, a lower threshold makes the model predict malignant more often, which lowers false negatives and raises false positives. We did not test lower thresholds on the test set.
+
+The Logistic Regression coefficients provide a model-based view of feature importance. The features that push most towards malignant are radius error (1.259), worst texture (1.009), worst smoothness (0.987), worst radius (0.977), and worst area (0.935). The features that push towards benign are fractal dimension error (-0.707), compactness error (-0.698), mean compactness (-0.451), mean fractal dimension (-0.419), and symmetry error (-0.217). Radius, perimeter and area are highly correlated; for example, the correlation between mean radius and mean perimeter is 0.998. Therefore, individual coefficients should be interpreted with care. Removing 10 features with absolute correlation above 0.9 made the results worse, reducing F1 from 0.9630 to 0.9367 and recall from 0.9286 to 0.8810. This suggests that removing the correlated features did not improve performance. Limitations include using one random split, a small test set and one random seed.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/feature_coefficients.png}
+\caption{Largest positive and negative Logistic Regression coefficients.}
+\label{fig:coefficients}
+\end{figure}
+
+\section{Conclusion}
+
+A simple Logistic Regression worked as well as the SVM and better than Gradient Boosting, with 97.4 percent accuracy and no false alarms, but it still missed 3 of 42 malignant cases. Changing the threshold did not fix this on the test set, and removing correlated features made the results worse. Next time we would test lower thresholds, repeat the experiment with several random splits and use more data.
+
+\section*{AI Use Disclosure}
+
+I used Claude (Anthropic) as a support tool while working on the notebook, mainly for understanding some machine-learning concepts and getting suggestions for hyperparameter ranges. I ran the experiments myself and checked the results and numbers using my own notebook. The report was written completely by me with onyl some ai assistance, including the explanations, analysis, and conclusions. I also reviewed the final work to make sure the code and results made sense to me.
+
+\begin{thebibliography}{00}
+
+\bibitem{dataset}
+W. H. Wolberg, W. N. Street and O. L. Mangasarian,
+``Breast Cancer Wisconsin (Diagnostic),''
+UCI Machine Learning Repository, 1995.
+\url{https://archive.ics.uci.edu/dataset/17}
+
+\bibitem{sklearn}
+F. Pedregosa et al., ``Scikit-learn: Machine learning in Python,'' JMLR, vol. 12, pp. 2825--2830, 2011.
+
+\end{thebibliography}
+
+\end{document}
