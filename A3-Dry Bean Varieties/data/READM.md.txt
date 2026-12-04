@@ -1,0 +1,4 @@
+# Dataset: Dry Bean Dataset (Task A3)
+- **Source:** UCI ML Repository (ID 602) — https://archive.ics.uci.edu/dataset/602/dry+bean+dataset
+- **Load in Python:** `from ucimlrepo import fetch_ucirepo; data = fetch_ucirepo(id=602)`
+```[cite: 24, 38]
