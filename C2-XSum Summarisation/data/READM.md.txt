@@ -1,0 +1,4 @@
+# Dataset: XSum BBC News Articles (Task C2)
+- **Source:** Hugging Face — https://huggingface.co/datasets/EdinburghNLP/xsum
+- **Load in Python:** `from datasets import load_dataset; ds = load_dataset("EdinburghNLP/xsum")`
+```[cite: 30, 38]
