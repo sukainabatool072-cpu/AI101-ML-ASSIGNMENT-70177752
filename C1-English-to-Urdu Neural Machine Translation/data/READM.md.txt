@@ -1,0 +1,4 @@
+# Dataset: OPUS-100 English–Urdu (Task C1)
+- **Source:** Hugging Face — https://huggingface.co/datasets/Helsinki-NLP/opus-100
+- **Load in Python:** `from datasets import load_dataset; ds = load_dataset("Helsinki-NLP/opus-100", "en-ur")`
+```[cite: 29, 38]
