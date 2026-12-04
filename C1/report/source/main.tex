@@ -1,0 +1,226 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ---- Packages ----
+\usepackage[a4paper,top=1.35cm,bottom=1.25cm,left=1.25cm,right=1.25cm,columnsep=0.55cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{hyperref}
+
+% ---- General formatting ----
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnseprule}{0pt}
+
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+
+\titleformat{\section}
+  {\bfseries\normalsize}
+  {\thesection.}{0.35em}{}
+\titleformat{\subsection}
+  {\bfseries\normalsize}
+  {\thesubsection}{0.35em}{}
+
+\titlespacing*{\section}{0pt}{4pt}{0pt}
+\titlespacing*{\subsection}{0pt}{3pt}{0pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=*,nosep}
+
+% ---- Editable information ----
+\newcommand{\TaskTitle}{English-to-Urdu Neural Machine Translation with Attention}
+\newcommand{\StudentName}{Sukaina Batool}
+\newcommand{\RollNumber}{70177752}
+\newcommand{\SectionName}{A}
+\newcommand{\RepoURL}{https://github.com/sukainabatool072-cpu/AI101-ML-ASSIGNMENT-70177752.git}
+
+\begin{document}
+
+% ---- Header ----
+\begin{center}
+{\large\bfseries THE UNIVERSITY OF LAHORE}\\
+{\small DEPARTMENT OF INTELLIGENT SYSTEMS}\\
+{\small AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[1pt]
+
+{\bfseries Task C1: \TaskTitle}\\[1pt]
+
+\StudentName \quad | \quad Roll No. \RollNumber \quad | \quad Section \SectionName
+\end{center}
+
+\vspace{-4pt}
+
+\noindent
+\textbf{Repository:} \href{\RepoURL}{GitHub Repository}\\
+\textbf{Instructor:} Dr. Muhammad Awais, AI Architect
+
+\section{Introduction}
+
+Neural Machine Translation (NMT) uses neural networks to translate text from a source language into a target language. In this project, we built an English-to-Urdu translation system using a sequence-to-sequence Recurrent Neural Network (RNN) with Bahdanau additive attention (Model 1) and compared it against a pretrained MarianMT Transformer baseline (Model 2) across greedy and beam search decoding. Our main finding is that the pretrained MarianMT model with beam search ($k=4$) performed best with a SacreBLEU score of 20.69 and chrF of 38.79, while our scratch BiGRU attention model reached 1.38 SacreBLEU and 17.50 chrF due to a small parallel corpus and high out-of-vocabulary rates.
+
+\section{Problem Statement}
+
+The task is supervised sequence-to-sequence learning from English sentences $x = (x_1, \dots, x_S)$ to Urdu sentences $y = (y_1, \dots, y_T)$. Performance is measured using corpus SacreBLEU and character $n$-gram F-score (chrF) on a held-out test set. Key challenges include the small dataset size (23,468 filtered pairs), rich Urdu morphology, differences in word order between English (SVO) and Urdu (SOV), and word-level vocabulary truncation.
+
+\section{Dataset Used}
+
+We used the English--Urdu Parallel Corpus (\texttt{english\_urdu\_parallel\_corpus.csv}). The raw file contains 24,525 rows. After dropping missing entries, whitespace-only strings, and exact duplicates, 23,811 clean pairs remained. Filtering to sentence lengths between 2 and 40 words yielded 23,468 final pairs. English text was lowercased and stripped of non-ASCII characters and punctuation, while Urdu text was Unicode-normalized (NFC) with Arabic diacritics removed and punctuation separated.
+
+\section{Dataset Statistics}
+
+\begin{table}[H]
+\caption{Dataset statistics after cleaning and length filtering.}
+\label{tab:dataset}
+\centering
+\small
+\begin{tabular}{p{0.42\columnwidth}p{0.46\columnwidth}}
+\toprule
+Property & Value\\
+\midrule
+Raw / Clean / Filtered pairs & 24,525 / 23,811 / 23,468\\
+Train / Val / Test split & 18,774 / 2,347 / 2,347 (80/10/10)\\
+English length (words) & mean 7.51, median 7, max 39\\
+Urdu length (words) & mean 8.07, median 7, max 40\\
+English vocabulary & 15,729 raw; 5,738 kept ($\ge 2$ freq, incl. 4 special tokens)\\
+Urdu vocabulary & 16,650 raw; 6,294 kept ($\ge 2$ freq, incl. 4 special tokens)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+Model 1 is an encoder-decoder NMT model trained from scratch with cross-entropy loss (ignoring padding) and teacher forcing. The encoder is a 2-layer Bidirectional GRU (hidden size 256 per direction, concatenated to 512). The decoder is a 2-layer GRU (hidden size 512) equipped with Bahdanau additive attention over encoder outputs, combining the context vector, decoder state, and embedded previous token to predict the next Urdu word. Model 2 is the pretrained \texttt{Helsinki-NLP/opus-mt-en-ur} MarianMT Transformer evaluated zero-shot as a strong baseline.
+
+\subsection{Data Split Approach}
+
+The 23,468 filtered sentence pairs were randomly shuffled with seed 42 and split 80\% train (18,774), 10\% validation (2,347), and 10\% test (2,347). Both vocabularies were built strictly from the training split with a minimum frequency threshold of 2. Validation loss was monitored for learning-rate scheduling and checkpoint selection, and the test split was evaluated once for final SacreBLEU and chrF scores.
+
+\subsection{Parameter Settings}
+
+\begin{table}[H]
+\caption{Model and training configuration.}
+\label{tab:hyper}
+\centering
+\small
+\begin{tabular}{p{0.28\columnwidth}p{0.58\columnwidth}}
+\toprule
+Item & Setting\\
+\midrule
+Model 1 Encoder & Embedding 256, 2-layer BiGRU (hidden 256 $\times$ 2 = 512), dropout 0.3\\
+Model 1 Decoder & Embedding 256, 2-layer GRU (hidden 512), Bahdanau attention (256)\\
+Training & Adam (lr 0.001), batch size 64, 15 epochs, grad clip 1.0, ReduceLROnPlateau (factor 0.5, patience 2)\\
+Teacher forcing & Linearly decayed from 0.70 (epoch 1) to 0.30 (epoch 15)\\
+Best checkpoint & Epoch 5 (best val loss 4.8648; PPL 129.65); train time 319.3 s\\
+Model 2 Baseline & \texttt{Helsinki-NLP/opus-mt-en-ur} (zero-shot, max length 64)\\
+Decoding & Greedy ($k=1$) and length-normalized beam search ($k=4$)\\
+Hardware & NVIDIA Tesla P100-PCIE-16GB GPU\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[H]
+\caption{Test-set results on 2,347 English--Urdu sentence pairs.}
+\label{tab:results}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{p{0.34\columnwidth}ccccc}
+\toprule
+Model & Decoding & SacreBLEU & chrF & Time (s)\\
+\midrule
+Model 1 (BiGRU+Attn) & Greedy & 1.29 & 16.92 & 11.4\\
+Model 1 (BiGRU+Attn) & Beam ($k=4$) & 1.38 & 17.50 & 50.8\\
+Model 2 (MarianMT) & Greedy & 19.65 & 38.07 & 26.8\\
+Model 2 (MarianMT) & Beam ($k=4$) & \textbf{20.69} & \textbf{38.79} & 37.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/c1_loss_curve.png}
+\caption{Training and validation loss curves for Model 1 across 15 epochs.}
+\label{fig:loss}
+\end{figure}
+
+\begin{table}[H]
+\caption{SacreBLEU breakdown by source sentence length (Beam $k=4$).}
+\label{tab:buckets}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccc}
+\toprule
+Length Bucket & Count & Model 1 BLEU & Model 2 BLEU\\
+\midrule
+Short (1--6 words) & 1,100 & 1.98 & 23.86\\
+Medium (7--15 words) & 1,106 & 1.41 & 20.60\\
+Long (16+ words) & 141 & 0.87 & 18.88\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/c1_attn_1.png}
+\caption{Bahdanau attention alignment heatmap for test example 1.}
+\label{fig:attn1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/c1_attn_2.png}
+\caption{Bahdanau attention alignment heatmap for test example 2.}
+\label{fig:attn2}
+\end{figure}
+
+\subsection{Analysis}
+
+Beam search ($k=4$) improved both models over greedy decoding: Model 1 increased from 1.29 to 1.38 SacreBLEU (and 16.92 to 17.50 chrF), while Model 2 improved from 19.65 to 20.69 SacreBLEU (and 38.07 to 38.79 chrF). As shown in Figure~\ref{fig:loss}, Model 1's training loss fell steadily from 6.1369 to 3.6317, whereas validation loss reached its minimum of 4.8648 at epoch 5 before climbing to 5.4751 by epoch 15 due to overfitting on the 18,774-pair training set.
+
+Across sentence lengths (Table~\ref{tab:buckets}), both models performed best on short sentences (1--6 words: 1.98 vs.\ 23.86 BLEU) and degraded on long sentences (16+ words: 0.87 vs.\ 18.88 BLEU). Attention heatmaps (Figures~\ref{fig:attn1} and~\ref{fig:attn2}) show that Model 1 attends to relevant English source words, but word-level vocabulary truncation ($\ge 2$ frequency) leaves 10,356 rare Urdu words mapped to \texttt{<unk>}. Consequently, Model 1 frequently outputs \texttt{<unk>} tokens or generic high-frequency words on unseen vocabulary, whereas MarianMT uses subword tokenization (SentencePiece) and large-scale pretraining to produce fluent, accurate Urdu translations.
+
+\section{Conclusion}
+
+We built and evaluated a BiGRU encoder-decoder with Bahdanau attention against a pretrained MarianMT Transformer on 23,468 English--Urdu pairs. Beam search ($k=4$) consistently outperformed greedy decoding, and MarianMT achieved the best performance (20.69 SacreBLEU, 38.79 chrF). Model 1 learned basic alignments but suffered from early overfitting after epoch 5 and heavy \texttt{<unk>} generation. Future improvements should adopt subword tokenization (BPE/SentencePiece) and stronger regularization.
+
+\section*{AI Use Disclosure}
+
+I used AI assistance to help structure the PyTorch training pipeline, debug evaluation scripts, and refine the wording of this report. I executed all notebook cells myself, verified every reported metric against my own experimental outputs, and take full responsibility for this submission.
+
+\begin{thebibliography}{00}
+
+\bibitem{bahdanau}
+D. Bahdanau, K. Cho and Y. Bengio, ``Neural machine translation by jointly learning to align and translate,'' in Proc. ICLR, 2015.
+
+\bibitem{gru}
+K. Cho et al., ``Learning phrase representations using RNN encoder-decoder for statistical machine translation,'' in Proc. EMNLP, 2014.
+
+\bibitem{opusmt}
+J. Tiedemann and S. Thottingal, ``OPUS-MT -- Building open translation services for the world,'' in Proc. EAMT, 2020.
+
+\bibitem{sacrebleu}
+M. Post, ``A call for clarity in reporting BLEU scores,'' in Proc. WMT, 2018.
+
+\bibitem{chrf}
+M. Popovi\'{c}, ``chrF: character n-gram F-score for automatic MT evaluation,'' in Proc. WMT, 2015.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,201 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ---- Packages ----
+\usepackage[a4paper,top=1.35cm,bottom=1.25cm,left=1.25cm,right=1.25cm,columnsep=0.55cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{hyperref}
+
+% ---- General formatting ----
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnseprule}{0pt}
+
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+
+\titleformat{\section}
+  {\bfseries\normalsize}
+  {\thesection.}{0.35em}{}
+\titleformat{\subsection}
+  {\bfseries\normalsize}
+  {\thesubsection}{0.35em}{}
+
+\titlespacing*{\section}{0pt}{4pt}{0pt}
+\titlespacing*{\subsection}{0pt}{3pt}{0pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=*,nosep}
+
+% ---- Editable information ----
+\newcommand{\TaskTitle}{Predicting Concrete Compressive Strength from Mixture Proportions and Age}
+\newcommand{\StudentName}{Sukaina Batool}
+\newcommand{\RollNumber}{70177752}
+\newcommand{\SectionName}{A}
+\newcommand{\RepoURL}{https://github.com/sukainabatool072-cpu/AI101-ML-ASSIGNMENT-70177752.git}
+\begin{document}
+
+% ---- Header ----
+\begin{center}
+{\large\bfseries THE UNIVERSITY OF LAHORE}\\
+{\small DEPARTMENT OF INTELLIGENT SYSTEMS}\\
+{\small AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[1pt]
+
+{\bfseries Task B2: \TaskTitle}\\[1pt]
+
+\StudentName \quad | \quad Roll No. \RollNumber \quad | \quad Section \SectionName
+
+\end{center}
+
+\vspace{-4pt}
+
+\noindent
+\textbf{Repository:} \href{\RepoURL}{GitHub Repository}\\
+\textbf{Instructor:} Dr. Muhammad Awais, AI Architect
+
+\section{Introduction}
+
+Concrete compressive strength is a critical structural engineering property governed by non-linear chemical hydration reactions among cementitious binders, aggregates, water, chemical admixtures, and curing duration. Predicting compressive strength accurately from mixture proportions accelerates material design and reduces reliance on destructive 28-day physical testing. In this project, we predict continuous compressive strength (in MPa) using the UCI Concrete Compressive Strength dataset. We compared four regression models—Linear Regression, Polynomial + Ridge Regression, Random Forest, and a Multilayer Perceptron (MLP)—across the original 8 features and an engineered 10-feature representation. Our main finding is that domain-motivated feature engineering combined with neural network modeling yields the highest accuracy, with the tuned MLP achieving a test $R^2$ of $0.9020$, an RMSE of $5.1741$~MPa, and an MAE of $3.6674$~MPa.
+
+\section{Problem Statement}
+
+The task is supervised regression on continuous concrete compressive strength measured in megapascals (MPa). Each input instance $x \in \mathbb{R}^8$ (or $\mathbb{R}^{10}$ after feature engineering) represents component masses ($\text{kg/m}^3$) and curing time (days), and the target is $y \in [2.33, 82.60]$~MPa. Because strength exhibits strong non-linear dependencies on curing age and binder-to-water ratios, we evaluate models using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and the coefficient of determination ($R^2$), benchmarked against an ordinary least squares linear baseline.
+
+\section{Dataset Used}
+
+We used the UCI Concrete Compressive Strength dataset (UCI ID: 165)~\cite{dataset}, retrieved programmatically via \texttt{ucimlrepo} with a fixed random seed (\texttt{SEED = 5521}). The dataset contains $1,030$ concrete mixture observations across $8$ quantitative input features (\texttt{cement}, \texttt{slag}, \texttt{flyash}, \texttt{water}, \texttt{superplasticizer}, \texttt{coarse\_agg}, \texttt{fine\_agg}, and \texttt{age}) and $1$ continuous target (\texttt{strength}), with zero missing values. Exploratory inspection revealed severe positive skewness in curing \texttt{age} ($\text{skewness} = 3.27$, ranging from $1$ to $365$~days) and zero-inflation in supplementary binders (\texttt{slag} median $22.00$, \texttt{flyash} median $0.00~\text{kg/m}^3$). To capture physical hydration behavior and distributional skew, we engineered two additional numeric predictors: the water-to-cement ratio ($\texttt{wc\_ratio} = \texttt{water} / \texttt{cement}$) and log-transformed curing time ($\texttt{log\_age} = \ln(\texttt{age})$).
+
+\section{Dataset Statistics}
+
+\begin{table}[H]
+\caption{Dataset statistics.}
+\label{tab:dataset}
+\centering
+\small
+\begin{tabular}{p{0.40\columnwidth}p{0.46\columnwidth}}
+\toprule
+Property & Value\\
+\midrule
+Samples (clean, no missing) & 1,030 (0 missing entries)\\
+Features (orig. / engineered) & 8 numeric / 10 numeric\\
+Target: \texttt{strength} range & 2.33 to 82.60 MPa\\
+Target distribution & mean 35.82, std 16.71, median 34.44\\
+Top linear correlations & \texttt{cement} ($+0.498$), \texttt{superplasticizer} ($+0.366$), \texttt{age} ($+0.329$), \texttt{water} ($-0.290$)\\
+Age skewness & 3.27 (median 28.00 d, max 365.00 d)\\
+Train / test split (80/20) & 824 / 206 samples\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/eda_overview.png}
+\caption{Distribution of curing age, Pearson correlations with strength, and strength vs. age and water-to-cement ratio.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+We compared four regression architectures across both the original 8-feature set and the engineered 10-feature set: (1) \textbf{Linear Regression} with \texttt{StandardScaler}, (2) \textbf{Polynomial + Ridge} (\texttt{PolynomialFeatures} without bias, \texttt{StandardScaler}, and L2-regularized \texttt{Ridge}), (3) \textbf{Random Forest} (\texttt{RandomForestRegressor}), and (4) a \textbf{Multilayer Perceptron (MLP)} (\texttt{MLPRegressor} with \texttt{max\_iter=3000} and \texttt{early\_stopping=True}) wrapped inside a \texttt{TransformedTargetRegressor} applying \texttt{StandardScaler} to both inputs and targets.
+
+\subsection{Data Split Approach}
+
+The $1,030$ observations were partitioned into an 80\% training set ($824$ samples) and a 20\% held-out test set ($206$ samples) using \texttt{train\_test\_split} with \texttt{random\_state=5521}. Hyperparameter optimization was conducted exclusively on the training set via 5-fold shuffled cross-validation (\texttt{KFold(n\_splits=5, shuffle=True, random\_state=5521)}) optimizing negative RMSE, ensuring all scalers and polynomial transformers were fitted strictly within each fold.
+
+\subsection{Parameter Settings}
+
+\begin{table}[H]
+\caption{Hyperparameter settings.}
+\label{tab:hyper}
+\centering
+\small
+\begin{tabular}{p{0.25\columnwidth}p{0.43\columnwidth}p{0.22\columnwidth}}
+\toprule
+Model & Search space & Selected (10 feat.)\\
+\midrule
+Linear Reg. & default (scaled) & default\\
+Poly. + Ridge & $\text{degree} \in \{1,2,3\}$, $\alpha \in \{0.01,0.1,1,10,100\}$ & $\text{deg}=3$, $\alpha=0.1$\\
+Random Forest & $\text{n\_est} \in \{200,400\}$, $\text{depth} \in \{\text{None},12,20\}$ & $\text{n\_est}=400$, $\text{depth}=\text{None}$\\
+MLP Regressor & $\text{layers} \in \{(64,64),(128,64)\}$, $\alpha \in \{10^{-4},10^{-2}\}$ & $(128,64)$, $\alpha=10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[H]
+\caption{5-fold CV and held-out test-set results across feature sets. Best values in bold.}
+\label{tab:results}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{p{0.34\columnwidth}cccc}
+\toprule
+Model (Features) & CV RMSE & MAE & RMSE & $R^2$ \\
+\midrule
+Linear Reg. (8) & 10.6213 & 7.7983 & 9.9474 & 0.6378 \\
+Poly. + Ridge (8) & 6.1169 & 5.2022 & 7.0176 & 0.8197 \\
+Random Forest (8) & 5.3383 & 3.7536 & 5.7521 & 0.8789 \\
+MLP (8) & 5.2309 & 3.9724 & 5.4117 & 0.8928 \\
+\midrule
+Linear Reg. (10) & 6.9546 & 5.6528 & 7.3239 & 0.8036 \\
+Poly. + Ridge (10) & 5.0412 & 4.2286 & 6.0202 & 0.8673 \\
+Random Forest (10) & 5.0747 & \textbf{3.6113} & 5.2766 & 0.8981 \\
+MLP (10) & \textbf{4.7291} & 3.6674 & \textbf{5.1741} & \textbf{0.9020} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/best_model_pred_resid.png}
+\caption{Predicted vs. actual strength and residual plot for the best model (MLP on 10 engineered features) on the test set.}
+\label{fig:results}
+\end{figure}
+\vspace{-12pt}
+
+\subsection{Analysis}
+
+On 5-fold cross-validation, the MLP trained on the 10 engineered features achieved the lowest error ($\text{CV RMSE} = 4.7291 \pm 0.5363$~MPa), outperforming Polynomial + Ridge ($5.0412 \pm 0.3704$~MPa), Random Forest ($5.0747 \pm 0.3522$~MPa), and Linear Regression ($6.9546 \pm 0.3117$~MPa). On the held-out test set, the best MLP model reduced RMSE by $48.0\%$ compared to the original-feature Linear Regression baseline ($5.1741$ vs.\ $9.9474$~MPa) and explained $90.20\%$ of the variance in concrete compressive strength ($R^2 = 0.9020$).
+
+The feature ablation confirms that adding \texttt{wc\_ratio} and \texttt{log\_age} improved test RMSE across every model family: Linear Regression dropped by $-2.623$~MPa ($9.947 \rightarrow 7.324$), Polynomial + Ridge by $-0.998$~MPa ($7.018 \rightarrow 6.020$), Random Forest by $-0.475$~MPa ($5.752 \rightarrow 5.277$), and MLP by $-0.238$~MPa ($5.412 \rightarrow 5.174$). Random Forest Gini feature importances (\texttt{rf\_importances.png}) corroborate this physical relationship, ranking \texttt{wc\_ratio} ($0.378$) as the dominant predictor, followed by \texttt{age} ($0.184$) and \texttt{log\_age} ($0.181$) ($0.365$ combined), \texttt{slag} ($0.074$), and \texttt{superplasticizer} ($0.051$).
+
+Error breakdown by curing age band shows lowest error in early curing at $1$--$3$~days ($n = 23$, $\text{MAE} = 2.714$~MPa) and mature curing at $91$--$365$~days ($n = 26$, $\text{MAE} = 2.772$~MPa), followed by $29$--$90$~days ($n = 37$, $\text{MAE} = 3.134$~MPa) and $4$--$7$~days ($n = 22$, $\text{MAE} = 3.432$~MPa). Errors peak in the dense $8$--$28$~day window ($n = 98$, $\text{MAE} = 4.383$~MPa), where mix variability is highest; the largest single test residuals occur at $28$~days on high-slag or atypical mixtures (e.g., index $395$: actual $49.25$ vs.\ predicted $21.3$~MPa, $|\text{error}| = 27.9$~MPa; index $381$: actual $81.75$ vs.\ predicted $58.8$~MPa, $|\text{error}| = 23.0$~MPa). Limitations include single-split test evaluation and unmodeled curing temperature or aggregate gradation effects.
+
+\section{Conclusion}
+
+Domain-grounded feature engineering—specifically the water-to-cement ratio and log-transformed curing age—substantially enhances concrete compressive strength prediction across both linear and non-linear learners. A two-layer MLP with target scaling trained on the 10 engineered features outperformed linear, polynomial, and tree-ensemble baselines, achieving a test $R^2$ of $0.9020$, an RMSE of $5.1741$~MPa, and an MAE of $3.6674$~MPa. Future work could explore gradient-boosted decision trees, binder-to-aggregate ratios, and ensemble averaging to reduce outliers at $28$-day curing.
+
+\section*{AI Use Disclosure}
+
+I used AI tools for assistance with explaining concepts, writing and debugging the notebook code, suggesting hyperparameter ranges, and drafting and polishing the wording of the report sections. The notebook cells and the written report sections were assisted by AI. I ran every experiment myself, checked every reported number against my own notebook outputs, and reviewed the code and text so that I can explain them. I take full responsibility for this work.
+
+\begin{thebibliography}{00}
+
+\bibitem{dataset}
+I-C. Yeh,
+``Concrete Compressive Strength,''
+UCI Machine Learning Repository, 1998.
+\url{https://doi.org/10.24432/C5PK67}
+
+\bibitem{yeh1998}
+I-C. Yeh, ``Modeling of strength of high-performance concrete using artificial neural networks,'' \textit{Cement and Concrete Research}, vol. 28, no. 12, pp. 1797--1808, 1998.
+
+\end{thebibliography}
+
+\end{document}
