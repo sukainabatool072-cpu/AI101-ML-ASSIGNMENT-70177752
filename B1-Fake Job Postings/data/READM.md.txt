@@ -1,0 +1,4 @@
+# Dataset: Real or Fake Job Posting Prediction (Task B1)
+- **Source:** Kaggle — https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction
+- **Download:** `kaggle datasets download -d shivamb/real-or-fake-fake-jobposting-prediction --unzip -p data/`
+```[cite: 26, 38]
