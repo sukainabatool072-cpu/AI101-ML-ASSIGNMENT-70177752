@@ -1,0 +1,4 @@
+# Dataset: Concrete Compressive Strength (Task A2)
+- **Source:** UCI ML Repository (ID 165) — https://archive.ics.uci.edu/dataset/165/concrete+compressive+strength
+- **Load in Python:** `from ucimlrepo import fetch_ucirepo; data = fetch_ucirepo(id=165)`
+```[cite: 24, 38]
