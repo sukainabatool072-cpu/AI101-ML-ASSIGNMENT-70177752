@@ -1,0 +1,4 @@
+,ROUGE-1,ROUGE-2,ROUGE-L,avg length (words)
+Lead-1,16.96,1.67,12.38,21.3
+Model 1 (GRU + attention),20.83,4.22,16.74,22.3
+Model 2 (t5-small),31.36,9.77,24.06,17.6
