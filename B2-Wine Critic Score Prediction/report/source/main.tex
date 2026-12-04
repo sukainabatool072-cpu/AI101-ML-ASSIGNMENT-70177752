@@ -1,0 +1,201 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+
+% ---- Packages ----
+\usepackage[a4paper,top=1.35cm,bottom=1.25cm,left=1.25cm,right=1.25cm,columnsep=0.55cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage{hyperref}
+
+% ---- General formatting ----
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0pt}
+\setlength{\columnseprule}{0pt}
+
+\renewcommand{\thesection}{\arabic{section}}
+\renewcommand{\thesubsection}{\arabic{section}.\arabic{subsection}}
+
+\titleformat{\section}
+  {\bfseries\normalsize}
+  {\thesection.}{0.35em}{}
+\titleformat{\subsection}
+  {\bfseries\normalsize}
+  {\thesubsection}{0.35em}{}
+
+\titlespacing*{\section}{0pt}{4pt}{0pt}
+\titlespacing*{\subsection}{0pt}{3pt}{0pt}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist[itemize]{leftmargin=*,nosep}
+
+% ---- Editable information ----
+\newcommand{\TaskTitle}{Predicting Wine Quality Points from Tasting Reviews and Metadata}
+\newcommand{\StudentName}{Sukaina Batool}
+\newcommand{\RollNumber}{70177752}
+\newcommand{\SectionName}{A}
+\newcommand{\RepoURL}{https://github.com/sukainabatool072-cpu/AI101-ML-ASSIGNMENT-70177752.git}
+\begin{document}
+
+% ---- Header ----
+\begin{center}
+{\large\bfseries THE UNIVERSITY OF LAHORE}\\
+{\small DEPARTMENT OF INTELLIGENT SYSTEMS}\\
+{\small AI-101 INTRODUCTION TO ARTIFICIAL INTELLIGENCE}\\[1pt]
+
+{\bfseries Task B2: \TaskTitle}\\[1pt]
+
+\StudentName \quad | \quad Roll No. \RollNumber \quad | \quad Section \SectionName
+
+\end{center}
+
+\vspace{-4pt}
+
+\noindent
+\textbf{Repository:} \href{\RepoURL}{GitHub Repository}\\
+\textbf{Instructor:} Dr. Muhammad Awais, AI Architect
+
+\section{Introduction}
+
+Wine critics publish detailed sensory descriptions alongside product attributes such as price, grape variety, winery, and origin. Predicting a wine's quality rating automatically from its review and metadata helps benchmark pricing and identify the linguistic drivers of high scores. In this project, we predict the 80--100 point quality rating of wine reviews using tasting descriptions and structured attributes. We compared Ridge regression and LightGBM across metadata-only, text-only, and combined feature sets. Our main finding is that combining text and metadata yields the strongest accuracy, with LightGBM achieving a test $R^2$ of 0.7710, an RMSE of 1.4816, and an MAE of 1.1558 points.
+
+\section{Problem Statement}
+
+The task is supervised regression on quality ratings bounded between 80 and 100 points. Each input instance $x$ consists of 2 numeric features, 5 categorical metadata attributes, and 1 free-text tasting description, and the target is $y \in [80, 100]$. Because ratings follow a narrow bell-shaped distribution centered around 88 points, we evaluate models using Mean Absolute Error (MAE), Root Mean Squared Error (RMSE), and the coefficient of determination ($R^2$), benchmarked against a training-mean baseline.
+
+\section{Dataset Used}
+
+We used the Wine Reviews dataset (\texttt{winemag-data-130k-v2.csv}) from Kaggle~\cite{dataset}, which originally contains 129,971 reviews across 14 columns. Removing exact duplicate tasting descriptions eliminated 10,016 rows (7.71\%), leaving 119,955 unique reviews. In the raw dataset, 8,996 rows (6.92\%) lacked price values. We engineered two numeric features: $\log(1 + \text{price})$ (\texttt{log\_price}) to handle right-skewness, and a binary missingness indicator (\texttt{price\_missing}). Five categorical attributes (\texttt{country}, \texttt{province}, \texttt{variety}, \texttt{winery}, and \texttt{taster\_name}) were retained with missing values filled as \texttt{"missing"}, alongside the \texttt{description} text column.
+
+\section{Dataset Statistics}
+
+\begin{table}[H]
+\caption{Dataset statistics.}
+\label{tab:dataset}
+\centering
+\small
+\begin{tabular}{p{0.40\columnwidth}p{0.46\columnwidth}}
+\toprule
+Property & Value\\
+\midrule
+Samples (after cleaning) & 119,955 (10,016 duplicates removed)\\
+Features (num. / cat. / text) & 2 / 5 / 1\\
+Target: range & integer points 80 to 100\\
+Target distribution & mean 88.45, std 3.04, median 88.0\\
+Missing values & price 6.92\% (raw); cat. filled as \texttt{"missing"}\\
+Price correlation & $\log(1 + \text{price})$ vs. points: $r = 0.617$\\
+Train / validation / test & 95,964 / 11,995 / 11,996\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/eda_overview.png}
+\caption{Distribution of points, $\log(1 + \text{price})$, points vs. $\log(1 + \text{price})$ ($r = 0.617$), and top 10 wine-producing countries.}
+\label{fig:eda}
+\end{figure}
+
+\section{Methodology}
+
+\subsection{Learning Setting}
+
+We compared regularized linear models (Ridge regression with $\alpha \in \{1, 10\}$) against a non-linear gradient-boosted decision tree regressor (LightGBM). All preprocessing steps were encapsulated inside a \texttt{ColumnTransformer} pipeline: sublinear TF-IDF vectorization on the tasting description, median imputation with standard scaling for numeric features, and constant-value imputation with one-hot encoding (\texttt{min\_frequency=50}) for categorical attributes.
+
+\subsection{Data Split Approach}
+
+The cleaned dataset of 119,955 reviews was split into 80\% training (95,964), 10\% validation (11,995), and 10\% test (11,996) sets using two-stage random splitting with a fixed random seed, preserving the full $[80, 100]$ score range in every partition. Model selection was performed on the validation set using MAE, RMSE, and $R^2$, with all transformers fitted strictly on the training split to avoid data leakage.
+
+\subsection{Parameter Settings}
+
+\begin{table}[H]
+\caption{Hyperparameter settings.}
+\label{tab:hyper}
+\centering
+\small
+\begin{tabular}{p{0.25\columnwidth}p{0.43\columnwidth}p{0.22\columnwidth}}
+\toprule
+Model & Search space & Selected\\
+\midrule
+Ridge Regression & $\alpha \in \{1, 10\}$ & $\alpha = 1$\\
+LightGBM & default regressor & selected best\\
+One-Hot Encoder & fixed & \texttt{min\_frequency=50}\\
+TF-IDF & fixed & word 1- and 2-grams, $\text{min\_df}=5$, max 15,000 features, English stop words, sublinear TF\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Results and Analysis}
+
+\subsection{Results}
+
+\begin{table}[H]
+\caption{Test-set results. Best values in bold.}
+\label{tab:results}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{p{0.34\columnwidth}ccc}
+\toprule
+Model & MAE & RMSE & $R^2$ \\
+\midrule
+Mean Baseline & 2.5378 & 3.0959 & 0.0000 \\
+Ridge ($\alpha = 1$) & 1.1986 & 1.5219 & 0.7584 \\
+Ridge ($\alpha = 10$) & 1.2334 & 1.5751 & 0.7412 \\
+LightGBM & \textbf{1.1558} & \textbf{1.4816} & \textbf{0.7710} \\
+\midrule
+LGBM (metadata only) & 1.7498 & 2.2245 & 0.4837 \\
+LGBM (text only) & 1.3448 & 1.7136 & 0.6936 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{figures/best_model_residuals.png}
+\caption{Predicted vs. actual points and residual plot for the best model (LightGBM) on the test set.}
+\label{fig:results}
+\end{figure}
+\vspace{-12pt}
+
+\subsection{Analysis}
+
+On the validation set, LightGBM achieved the lowest error ($\text{MAE} = 1.1447$, $\text{RMSE} = 1.4608$, $R^2 = 0.7751$), outperforming Ridge ($\alpha = 1$, $\text{MAE} = 1.1679$, $R^2 = 0.7674$) and Ridge ($\alpha = 10$, $\text{MAE} = 1.2167$, $R^2 = 0.7478$). On the held-out test set, LightGBM reduced MAE by 54.5\% compared to the training-mean baseline (1.1558 vs. 2.5378) and explained 77.10\% of the variance in wine scores ($R^2 = 0.7710$).
+
+The ablation study on LightGBM demonstrates strong complementarity between modalities. Metadata alone—driven largely by $\log(1 + \text{price})$, which correlates positively with points ($r = 0.617$)—achieved an $R^2$ of 0.4837 ($\text{MAE} = 1.7498$). Tasting text alone reached an $R^2$ of 0.6936 ($\text{MAE} = 1.3448$), while combining both modalities improved $R^2$ by $+0.0774$ and reduced MAE by $0.1890$ points over text alone.
+
+Inspecting linear Ridge coefficients reveals clear domain-specific language. High-scoring terms reflect praise and aging potential (\texttt{gorgeous}: $+7.350$, \texttt{superb}: $+6.965$, \texttt{beautiful}: $+6.710$, \texttt{delicious}: $+6.621$, \texttt{complex}: $+6.144$), whereas negative terms highlight sensory flaws (\texttt{lacks}: $-5.377$, \texttt{disappointing}: $-4.392$, \texttt{weird}: $-4.219$, \texttt{sour}: $-4.207$, \texttt{watery}: $-4.035$, \texttt{oxidized}: $-3.765$).
+
+Error breakdown by score band shows lowest error in the dense mid-range of 85--89 points ($n = 6,242$, $\text{MAE} = 1.0376$) and 90--94 points ($n = 4,325$, $\text{MAE} = 1.1864$). Errors increase at the distribution tails—80--84 points ($n = 1,193$, $\text{MAE} = 1.4837$) and especially 95--100 points ($n = 235$, $\text{MAE} = 2.0455$)—where limited training examples and regression toward the mean under-predict exceptional wines. Limitations include evaluation on a single split and unmodeled interaction effects between taster strictness and price.
+
+\section{Conclusion}
+
+Both tasting descriptions and structured metadata—particularly log-transformed price and origin—carry strong predictive signal for wine quality ratings. LightGBM outperformed regularized linear baselines by capturing non-linear interactions across text and metadata, achieving a test MAE of 1.1558 points and $R^2$ of 0.7710. Future work could explore fine-tuned pretrained language models and taster-specific calibration to reduce errors on rare high-scoring wines.
+
+\section*{AI Use Disclosure}
+
+I used AI tools for assistance with explaining concepts, writing and debugging the notebook code, suggesting hyperparameter ranges, and drafting and polishing the wording of the report sections. The notebook cells and the written report sections were assisted by AI. I ran every experiment myself, checked every reported number against my own notebook outputs, and reviewed the code and text so that I can explain them. I take full responsibility for this work.
+
+\begin{thebibliography}{00}
+
+\bibitem{dataset}
+Zackthoutt,
+``Wine Reviews,''
+Kaggle, 2017.
+\url{https://www.kaggle.com/datasets/zynicide/wine-reviews}
+
+\bibitem{lightgbm}
+G. Ke et al., ``LightGBM: A Highly Efficient Gradient Boosting Decision Tree,'' in \textit{Advances in Neural Information Processing Systems (NeurIPS)}, vol. 30, pp. 3146--3154, 2017.
+
+\end{thebibliography}
+
+\end{document}
